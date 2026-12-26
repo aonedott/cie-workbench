@@ -1,0 +1,47 @@
+{
+  "name": "cie-workbench",
+  "productName": "CIE Workbench",
+  "version": "1.0.0",
+  "description": "A CIE 9618 pseudocode workbench: run pseudocode, translate it, and work through past papers.",
+  "license": "GPL-3.0-or-later",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win portable --x64",
+    "build:web": "node build/make-web.js"
+  },
+  "devDependencies": {
+    "electron": "33.2.0",
+    "electron-builder": "26.18.0",
+    "resedit": "3.1.1"
+  },
+  "build": {
+    "appId": "app.cieworkbench",
+    "productName": "CIE Workbench",
+    "files": [
+      "main.js",
+      "preload.js",
+      "browser-preload.js",
+      "browser.html",
+      "fetcher.js",
+      "paperbrowser.js",
+      "icon.ico",
+      "icon.png",
+      "app/**/*",
+      "LICENSE"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "afterPack": "build/after-pack.js",
+    "win": {
+      "icon": "icon.ico",
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "CIE-Workbench-${version}-windows.exe"
+    },
+    "copyright": "GPL-3.0-or-later"
+  }
+}

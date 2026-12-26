@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Find papers</title>
+<style>
+  :root{
+    --bg:#F3F3F3; --surface:#FFFFFF; --line:#D6D6D6; --line-strong:#ADADAD;
+    --ink:#1B1B1B; --ink-2:#444; --muted:#767676; --accent:#0078D7; --accent-ink:#fff;
+    --font:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+    color-scheme:light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#202020; --surface:#2B2B2B; --line:#3A3A3A; --line-strong:#5A5A5A;
+           --ink:#fff; --ink-2:#E0E0E0; --muted:#A0A0A0; color-scheme:dark; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--font);background:var(--bg);color:var(--ink);overflow:hidden;
+       height:100vh;display:flex;flex-direction:column}
+  .bar{
+    flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:7px 8px;
+    background:var(--surface);border-bottom:1px solid var(--line);
+  }
+  button{
+    font:inherit;font-size:12.5px;padding:5px 11px;cursor:pointer;color:var(--ink);
+    background:var(--surface);border:1px solid var(--line-strong);border-radius:4px;
+  }
+  button:hover{background:var(--bg);border-color:var(--accent)}
+  button:disabled{opacity:.45;cursor:default}
+  button.nav{min-width:32px;padding:5px 8px}
+  button.go{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+  input#url{
+    flex:1;min-width:0;font:inherit;font-size:12.5px;padding:6px 10px;border-radius:4px;
+    border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);
+  }
+  input#url:focus{outline:none;border-color:var(--accent)}
+  .quick{
+    flex:0 0 auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+    padding:6px 8px;background:var(--bg);border-bottom:1px solid var(--line);font-size:11.5px;
+  }
+  .quick span{color:var(--muted);letter-spacing:.06em;text-transform:uppercase;font-size:9.5px;font-weight:600}
+  .quick button{padding:3px 9px;font-size:11.5px;border-radius:12px}
+  .note{
+    flex:0 0 auto;padding:7px 12px;font-size:12px;background:#EFF6FC;color:#003E92;
+    border-bottom:1px solid var(--line);
+  }
+  @media (prefers-color-scheme: dark){ .note{background:#1B2B3F;color:#9FD0FF} }
+  .note b{font-weight:600}
+  .status{
+    flex:0 0 auto;padding:5px 10px;font-size:11.5px;color:var(--muted);
+    background:var(--surface);border-top:1px solid var(--line);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .status[data-busy="true"]{color:var(--accent);font-weight:600}
+  .spacer{flex:1}
+  /* the page itself is a view the main process positions under this chrome */
+
+  /* verify mode: the whole window becomes just the check */
+  body[data-verify="true"] .bar,
+  body[data-verify="true"] .quick,
+  body[data-verify="true"] .status{display:none}
+  .verify{display:none}
+  body[data-verify="true"] .verify{
+    display:block;flex:0 0 auto;padding:9px 12px;background:var(--surface);
+    border-bottom:1px solid var(--line);font-size:12px;
+  }
+  .verify b{display:block;font-size:13px;margin-bottom:2px}
+  .verify span{color:var(--muted)}
+</style>
+</head>
+<body>
+  <div class="verify">
+    <b>Tick the box to carry on</b>
+    <span id="verifyHost">the site is checking that you are a person</span>
+  </div>
+
+  <div class="bar">
+    <button class="nav" id="back" title="Back">&#8592;</button>
+    <button class="nav" id="fwd" title="Forward">&#8594;</button>
+    <button class="nav" id="reload" title="Reload">&#8635;</button>
+    <input id="url" spellcheck="false" placeholder="Search, or paste a link to a paper">
+    <button class="go" id="go">Go</button>
+  </div>
+
+  <div class="quick">
+    <span>Jump to</span>
+    <button data-go="papa">PapaCambridge 9618</button>
+    <button data-go="gce">GCE Guide 9618</button>
+    <button data-go="cie">Cambridge official</button>
+    <div class="spacer"></div>
+    <button id="folder">Import a folder of PDFs</button>
+  </div>
+
+  <div class="note">
+    <b>Anything you download here is imported straight into the app.</b>
+    You will not get a save dialog, and nothing is kept in your Downloads folder.
+  </div>
+
+  <div class="status" id="status">Ready.</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const B = window.paperBrowser;
+const SITES = {
+  papa: 'https://pastpapers.papacambridge.com/papers/caie/as-and-a-level-computer-science-9618-2025',
+  gce:  'https://gceguide.com/papers/caie/as-and-a-level/computer-science-9618/',
+  cie:  'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-international-as-and-a-level-computer-science-9618/past-papers/'
+};
+$('back').addEventListener('click', () => B.nav('back'));
+$('fwd').addEventListener('click', () => B.nav('forward'));
+$('reload').addEventListener('click', () => B.nav('reload'));
+$('go').addEventListener('click', () => B.go($('url').value));
+$('url').addEventListener('keydown', e => { if (e.key === 'Enter') B.go($('url').value); });
+document.querySelectorAll('[data-go]').forEach(b =>
+  b.addEventListener('click', () => B.go(SITES[b.getAttribute('data-go')])));
+$('folder').addEventListener('click', () => B.importFolder());
+
+B.onState(s => {
+  if (s.url !== undefined && document.activeElement !== $('url')) $('url').value = s.url;
+  if (s.canBack !== undefined) $('back').disabled = !s.canBack;
+  if (s.canFwd !== undefined) $('fwd').disabled = !s.canFwd;
+  if (s.status !== undefined){
+    $('status').textContent = s.status;
+    $('status').setAttribute('data-busy', String(!!s.busy));
+  }
+  if (s.verify !== undefined){
+    document.body.setAttribute('data-verify', String(!!s.verify));
+    if (s.verify && s.host) $('verifyHost').textContent = s.host + ' is checking that you are a person';
+  }
+});
+</script>
+</body>
+</html>
